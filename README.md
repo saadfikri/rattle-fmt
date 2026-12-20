@@ -6,23 +6,34 @@ Code formatter for the [Rattle](https://github.com/anthropics/rattle) programmin
 
 The first formatter for Rattle.
 
-## Quick Start
+## Install
+
+```bash
+pip install rattle-fmt
+```
+
+Or clone and run directly (zero dependencies):
 
 ```bash
 git clone https://github.com/saadfikri/rattle-fmt
 cd rattle-fmt
-
-# Format files in place
 bin/rattle-fmt src/
+```
+
+## Quick Start
+
+```bash
+# Format files in place
+rattle-fmt src/
 
 # Check without modifying (for CI)
-bin/rattle-fmt --check src/
+rattle-fmt --check src/
 
 # Show diff
-bin/rattle-fmt --diff src/
+rattle-fmt --diff src/
 
 # Format stdin
-cat file.rt | bin/rattle-fmt --stdin
+cat file.rt | rattle-fmt --stdin
 ```
 
 ## What It Does
