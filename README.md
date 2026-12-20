@@ -1,5 +1,6 @@
 # rattle-fmt
 
+[![PyPI](https://img.shields.io/pypi/v/rattle-fmt)](https://pypi.org/project/rattle-fmt/)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
 Code formatter for the [Rattle](https://github.com/anthropics/rattle) programming language. Zero dependencies, Python 3 only.
