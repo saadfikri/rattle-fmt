@@ -1,0 +1,14 @@
+fn   validated(x:u8)->u8
+    requires{x < 100}
+    ensures{result > x}
+    total_if{x < 50}
+{
+    x + 1
+}
+
+async fn   fetch()->u32
+    ensures{result > 0}
+    canceled{true}
+{
+    42
+}

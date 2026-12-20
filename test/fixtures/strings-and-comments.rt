@@ -1,0 +1,8 @@
+fn test_strings() {
+    let a = "hello, world";
+    let b = "has { braces } inside";
+    let c = "escaped \" quote";
+    //comment without space
+    // comment with space
+    let d = "don't { format } this";  //inline comment
+}

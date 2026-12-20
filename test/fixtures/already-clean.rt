@@ -1,0 +1,13 @@
+// Already formatted Rattle file
+use std::ops::Add;
+
+fn add(x: u32, y: u32) -> u32
+    requires { x < 1000 }
+    ensures { result == x + y }
+{
+    x + y
+}
+
+fn helper() -> bool {
+    true
+}

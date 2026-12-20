@@ -1,0 +1,39 @@
+// Badly formatted Rattle file
+use std::ops::Add;
+fn   add( x:u32,y:u32 )->u32
+    requires { x < 1000 }
+    ensures { result == x + y }
+{
+x+y
+}
+
+
+fn   no_contract(a:u32,b:u32)->u32{
+    a+b
+}
+struct    Point{
+x:u32,
+y:u32,
+ghost   inv:{ x > 0 },
+}
+
+impl Point{
+fn  new(x:u32,y:u32)->Point
+requires{x > 0}
+ensures{result.x == x}
+{
+Point{x,y}
+}
+fn   distance(&self)->u32{
+self.x + self.y
+}
+}
+trait  Shape{
+fn area(&self)->u32
+ensures{result > 0};
+}
+//bad comment
+/// Good doc comment
+fn  helper(  )->bool   {
+true
+}
