@@ -25,7 +25,7 @@ def run_fmt(*args, stdin=None):
 def test_version():
     rc, out, _ = run_fmt("--version")
     assert rc == 0
-    assert "0.1.0" in out
+    assert "0.2.0" in out
 
 def test_help():
     rc, out, _ = run_fmt("--help")
@@ -179,6 +179,139 @@ def test_write_mode():
         result = f.read_text()
         assert "    1" in result
 
+
+# --- Level 1: new formatting rules ---
+
+def test_type_annotation_colon():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(a:u32, b:u32) {}\n")
+    assert "a: u32" in out
+    assert "b: u32" in out
+
+def test_type_annotation_colon_idempotent():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(a: u32, b: u32) {}\n")
+    assert "a: u32" in out
+    assert "fn foo(a:  u32" not in out  # no double space
+
+def test_path_separator_preserved():
+    rc, out, _ = run_fmt("--stdin", stdin="use std::ops::Add;\n")
+    assert "std::ops::Add" in out
+
+def test_return_type_arrow():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(x: u32)->u32 {\n    x\n}\n")
+    assert "-> u32" in out
+
+def test_return_type_arrow_already_spaced():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(x: u32) -> u32 {\n    x\n}\n")
+    assert "-> u32" in out
+    # Should not produce double spaces
+    assert "->  u32" not in out
+
+def test_brace_space_before_fn_body():
+    rc, out, _ = run_fmt("--stdin", stdin="fn main() -> u8{\n    0\n}\n")
+    assert "u8 {" in out
+
+def test_brace_space_contract():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(x: u8) -> u8\n    requires{x > 0}\n{\n    x\n}\n")
+    assert "requires {" in out
+
+def test_brace_space_inside_contract():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo(x: u8) -> u8\n    requires{x > 0}\n{\n    x\n}\n")
+    assert "requires { x > 0 }" in out
+
+def test_empty_brace_no_space():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {}\n")
+    assert "{}" in out  # empty braces: no space added inside
+
+def test_equality_operator():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a==b;\n}\n")
+    assert "a == b" in out
+
+def test_inequality_operator():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a!=b;\n}\n")
+    assert "a != b" in out
+
+def test_lte_operator():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a<=b;\n}\n")
+    assert "a <= b" in out
+
+def test_gte_operator():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a>=b;\n}\n")
+    assert "a >= b" in out
+
+def test_logical_and():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a&&b;\n}\n")
+    assert "a && b" in out
+
+def test_logical_or():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    let x = a||b;\n}\n")
+    assert "a || b" in out
+
+def test_compound_add_assign():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    x+=1;\n}\n")
+    assert "x += 1" in out
+
+def test_compound_sub_assign():
+    rc, out, _ = run_fmt("--stdin", stdin="fn foo() {\n    x-=1;\n}\n")
+    assert "x -= 1" in out
+
+def test_operators_already_spaced_idempotent():
+    src = "fn foo() {\n    let x = a == b && c != d;\n}\n"
+    rc1, out1, _ = run_fmt("--stdin", stdin=src)
+    rc2, out2, _ = run_fmt("--stdin", stdin=out1)
+    assert out1 == out2
+
+def test_full_function_formatting():
+    src = "fn safe_add(a:u32,b:u32)->u32\nrequires{a<=0xFFFF_FFFF-b}\nensures{result==a+b}\n{\n    a+b\n}\n"
+    rc, out, _ = run_fmt("--stdin", stdin=src)
+    assert "a: u32, b: u32" in out
+    assert "-> u32" in out
+    assert "requires {" in out
+    assert "a <=" in out
+
+# --- Level 2: enterprise features ---
+
+def test_exit_code_error_on_bad_file():
+    # Pass a non-existent explicit .rt file path to trigger error code 2
+    with tempfile.NamedTemporaryFile(suffix=".rt", delete=False) as f:
+        fname = f.name
+    os.unlink(fname)  # remove so it doesn't exist
+    rc, _, err = run_fmt("--check", fname)
+    assert rc == 2  # error exit code (file not found)
+
+def test_stdin_filename_in_diff():
+    src = "fn foo(){\n    1\n}\n"
+    rc, out, _ = run_fmt("--stdin", "--diff", "--stdin-filename", "myfile.rt", stdin=src)
+    assert "myfile.rt" in out
+
+def test_config_file_indent_size():
+    with tempfile.TemporaryDirectory() as d:
+        cfg = Path(d) / ".rattle-fmt.toml"
+        cfg.write_text("indent_size = 2\n")
+        rc, out, _ = run_fmt("--config", str(cfg), "--stdin", stdin="fn foo() {\nx\n}\n")
+        assert rc == 0
+        assert "  x" in out   # 2-space indent
+
+def test_config_file_max_blank_lines():
+    with tempfile.TemporaryDirectory() as d:
+        cfg = Path(d) / ".rattle-fmt.toml"
+        cfg.write_text("max_blank_lines = 1\n")
+        src = "fn a() {}\n\n\n\nfn b() {}\n"
+        rc, out, _ = run_fmt("--config", str(cfg), "--stdin", stdin=src)
+        lines = out.split("\n")
+        consecutive = max_consec = 0
+        for line in lines:
+            if line.strip() == "":
+                consecutive += 1
+                max_consec = max(max_consec, consecutive)
+            else:
+                consecutive = 0
+        assert max_consec <= 1
+
+def test_idempotence_full_rules():
+    src = "fn safe_add(a:u32,b:u32)->u32\nrequires{a<=0xFFFF_FFFF-b}\n{\n    a+b\n}\n"
+    _, pass1, _ = run_fmt("--stdin", stdin=src)
+    _, pass2, _ = run_fmt("--stdin", stdin=pass1)
+    assert pass1 == pass2, f"Not idempotent:\npass1:\n{pass1}\npass2:\n{pass2}"
 
 # --- Run all tests ---
 
