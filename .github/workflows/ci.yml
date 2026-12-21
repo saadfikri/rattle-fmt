@@ -16,11 +16,14 @@ jobs:
       - name: Run tests
         run: python3 test/test_formatter.py
 
-  test-macos:
-    runs-on: macos-latest
+  test-py38:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Run tests (Python 3.8)
         run: python3 test/test_formatter.py
 
   lint:
@@ -31,4 +34,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Check syntax
-        run: python3 -m py_compile bin/rattle-fmt
+        run: |
+          python3 -m py_compile bin/rattle-fmt
+          python3 -m py_compile src/rattle_fmt/_formatter.py
